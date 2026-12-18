@@ -14,6 +14,9 @@ const RULE_MESSAGES = {
   POST_LIMIT_REACHED: '게시물은 계정당 최대 5개까지 올릴 수 있어요. 기존 글을 지우면 다시 쓸 수 있어요.',
   INVALID_IMAGE_PATH: '사진 정보가 올바르지 않아요. 다시 시도해 주세요.',
   RESERVED_NICKNAME: '사용할 수 없는 닉네임이에요.',
+  // 0005_account_deletion.sql
+  NOT_AUTHENTICATED: '로그인이 필요해요.',
+  IMAGES_REMAIN: '사진이 아직 남아 있어 탈퇴를 멈췄어요. 잠시 후 다시 시도해 주세요.',
 };
 
 const AUTH_MESSAGES = {

@@ -1,9 +1,10 @@
+import AccountSettings from './AccountSettings';
 import Mascot from './Mascot';
 import { MoonIcon, SunIcon } from './Icons';
 import { signOut } from '../services/authService';
 
 /** 상단 고정 헤더 */
-export default function Header({ profile, isLoggedIn, isAdmin = false, theme, onToggleTheme, onError }) {
+export default function Header({ user = null, profile, isLoggedIn, isAdmin = false, theme, onToggleTheme, onError }) {
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -42,6 +43,8 @@ export default function Header({ profile, isLoggedIn, isAdmin = false, theme, on
           >
             {isDark ? <SunIcon /> : <MoonIcon />}
           </button>
+          {/* 탈퇴 완료 안내를 위해 로그아웃 후에도 마운트 유지 (버튼은 로그인 시에만 표시) */}
+          <AccountSettings user={user} className="btn-ghost" />
           {isLoggedIn && (
             <button type="button" className="btn-ghost" onClick={handleSignOut}>
               로그아웃

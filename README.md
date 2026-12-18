@@ -65,8 +65,6 @@ React + Supabase(PostgreSQL)로 다시 만든 Texturebook 간소화 버전
 
 ## 3. 주요 기능
 
-| 기능 | 설명 |
-|---|---|
 **계정**
 
 | 기능 | 설명 |
@@ -74,6 +72,8 @@ React + Supabase(PostgreSQL)로 다시 만든 Texturebook 간소화 버전
 | 회원가입 / 로그인 | Supabase Auth 이메일 인증. 가입하면 DB 트리거가 프로필을 자동 생성 |
 | 개인정보 동의 | [필수] 개인정보 수집·이용, [필수] 만 14세 이상. 둘 다 체크해야 가입 가능. 동의 시각과 문구 버전을 `user_metadata`에 기록 |
 | 인증 메일 재발송 | 미인증 로그인, 중복 가입, 만료된 링크일 때 재발송 버튼 노출 (60초 쿨다운) |
+| 내 데이터 내려받기 | 내 프로필·글·댓글·감정 표현·사진 목록을 JSON 파일로 저장 (RLS로 본인 행만 조회) |
+| 회원 탈퇴 | 비밀번호 재확인 + 확인 문구 입력 후 진행. 사진 파일 → 계정 순서로 지우고, 글·댓글·감정 표현은 FK cascade로 함께 삭제 |
 | 관리자 | 관리자는 게시물 수 제한 없음, 남의 글·댓글·사진 삭제 가능, "관리자" 배지 표시. 지정은 SQL Editor에서만 가능 |
 
 **글과 반응**
@@ -221,7 +221,8 @@ supabase/migrations/
 ├── 0001_init.sql             # 테이블, 인덱스, 트리거, RLS, View
 ├── 0002_privacy_nickname.sql # 기본 닉네임에서 이메일 정보 제거
 ├── 0003_api_grants.sql       # 역할별 GRANT
-└── 0004_features.sql         # 관리자, 게시물 5개 제한, 감정 표현, 댓글, 사진(Storage), 보안 보강
+├── 0004_features.sql         # 관리자, 게시물 5개 제한, 감정 표현, 댓글, 사진(Storage), 보안 보강
+└── 0005_account_deletion.sql # 회원 탈퇴 함수 delete_my_account()
 ```
 
 ## 6. 로컬 실행 방법
@@ -237,7 +238,7 @@ supabase/migrations/
 ### Supabase 설정
 
 1. 프로젝트를 만들 때 **Grant API access to new tables** 옵션을 켭니다.
-2. **SQL Editor**에서 `supabase/migrations`의 SQL을 `0001 → 0002 → 0003 → 0004` 순서로 실행합니다.
+2. **SQL Editor**에서 `supabase/migrations`의 SQL을 `0001 → 0002 → 0003 → 0004 → 0005` 순서로 실행합니다.
 3. **Authentication → URL Configuration**에서 Site URL과 Redirect URLs를 설정합니다. (로컬: `http://localhost:5173/**`)
 4. **Project Settings → API**에서 Project URL과 anon(public) 키를 복사합니다.
 5. (선택) 관리자를 지정합니다. 사이트에서 가입한 뒤, SQL Editor에서 이메일만 바꿔 실행합니다. 이 SQL은 저장소에 커밋하지 않습니다.
@@ -299,6 +300,7 @@ npm run dev    # http://localhost:5173
 | 이메일 열거 방지 | 인증 메일 재발송 결과 문구를 계정 존재 여부와 관계없이 동일하게 표시 |
 | 동의 | 가입 시 개인정보 수집·이용과 만 14세 이상 확인을 필수로 받고, 동의 시각·버전을 기록 |
 | 관리자 권한 | 쓰기 권한이 없는 `admins` 테이블로 분리해 스스로 관리자가 될 수 없음. "관리자"·"admin" 등 예약 닉네임은 화면과 DB 트리거 두 곳에서 차단 |
+| 파기 (회원 탈퇴) | `service_role` 없이 `security definer` 함수가 **본인 계정만**(`auth.uid()`) 삭제. 사진이 하나라도 남아 있으면 DB가 탈퇴를 거부(`IMAGES_REMAIN`)해 사진만 남는 파기 누락을 막음. 탈퇴 전 비밀번호를 다시 확인 |
 | 위조 방지 | 작성 시각(`created_at`)은 서버가 정함 (미래 시각으로 피드 상단 고정 방지). 수정 시 작성자·시각·사진 변경 불가 |
 | 스팸 방지 | 일반 회원 게시글 5개, 사진 20장 제한. 동시 요청에도 개수가 정확하도록 사용자 단위 잠금(`pg_advisory_xact_lock`) |
 | 사진 | 본인 폴더에만 업로드, 경로 조작(`..`) 차단, SVG 차단(스크립트 삽입 방지), 5MB 제한. 업로드 전 EXIF(촬영 위치 GPS 등) 제거 |
@@ -492,7 +494,7 @@ npm run dev    # http://localhost:5173
 ## 10. Next Steps
 
 - [ ] Render Web Service → **Static Site** 전환 (잠듦 문제 해소)
-- [ ] **회원 탈퇴** (Edge Function에서 `service_role`로 `auth.admin.deleteUser` 호출). 개인정보 동의 문구에 "탈퇴 시 파기"를 안내하고 있어 우선순위가 높음
+- [x] **회원 탈퇴** + 내 데이터 내려받기 (`0005`). Edge Function 대신 `security definer` 함수로 구현해 `service_role` 키를 쓰지 않음
 - [ ] 비밀번호 최소 길이 8자 + 유출 비밀번호 차단 (Supabase Auth 설정)
 - [ ] 글·댓글 신고 기능, 댓글 작성 빈도 제한
 - [ ] 글 삭제 시 사진 정리를 DB 쪽에서 보장 (지금은 화면에서 정리하므로 실패하면 사진이 남을 수 있음)

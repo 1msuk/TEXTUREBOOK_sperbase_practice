@@ -24,6 +24,7 @@ export default function App() {
   return (
     <>
       <Header
+        user={user}
         profile={profile}
         isLoggedIn={Boolean(user)}
         isAdmin={isAdmin}
