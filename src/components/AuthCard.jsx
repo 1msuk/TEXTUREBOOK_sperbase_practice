@@ -14,7 +14,7 @@ const RESERVED = ['관리자', '운영자', 'admin', 'administrator'];
 const isReserved = (name) => RESERVED.includes(name.replace(/\s/g, '').toLowerCase());
 
 /** 개인정보 수집·이용 동의 문구 (내용이 바뀌면 PRIVACY_VERSION 도 함께 바꿉니다) */
-export const PRIVACY_VERSION = '2026-12-18';
+export const PRIVACY_VERSION = '2026-12-18.2'; // 탈퇴 후 게시물 보존 안내 추가
 
 /**
  * 인증 메일 링크가 만료·재사용된 경우 Supabase 는 #error_code=otp_expired 처럼
@@ -50,7 +50,7 @@ function PrivacyTerms() {
           <b className="font-medium text-ink">이용 목적</b>: 회원 식별 및 로그인, 게시물 작성·관리, 부정 이용 방지
         </li>
         <li>
-          <b className="font-medium text-ink">보유 기간</b>: 회원 탈퇴 시까지 (탈퇴 요청 시 지체 없이 파기)
+          <b className="font-medium text-ink">보유 기간</b>: 회원 탈퇴 시까지 (탈퇴 요청 시 지체 없이 파기). 단, 작성한 글·댓글은 작성자 정보 없이 '탈퇴한 독자'로 남으며, 원하지 않으면 탈퇴 전에 직접 삭제할 수 있어요
         </li>
         <li>
           <b className="font-medium text-ink">처리 위탁</b>: Supabase(데이터베이스·인증·파일 저장), Render(웹 호스팅).

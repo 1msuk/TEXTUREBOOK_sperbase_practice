@@ -73,6 +73,7 @@ async function verifyPassword(email, password) {
 /**
  * 회원 탈퇴.
  * 순서가 중요합니다: 본인 확인 → 사진 파일 삭제(Storage API) → 계정 삭제(DB 함수) → 로그아웃
+ * 글·댓글은 DB 에서 작성자 연결만 끊겨 '탈퇴한 독자'로 남습니다. (0005_account_deletion.sql)
  * DB 함수는 사진이 남아 있으면 IMAGES_REMAIN 으로 거부하므로, 사진만 남는 파기 누락이 생기지 않습니다.
  */
 export async function deleteMyAccount({ user, password }) {

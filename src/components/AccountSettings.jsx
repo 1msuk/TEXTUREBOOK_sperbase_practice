@@ -100,7 +100,7 @@ function AccountModal({ user, onClose }) {
         {done ? (
           <div className="px-6 py-6">
             <p className="font-serif text-[15px] leading-[1.85] text-muted">
-              계정과 글, 댓글, 감정 표현, 사진을 모두 지웠어요.
+              계정과 프로필, 감정 표현, 사진을 지웠어요. 남은 글과 댓글은 '탈퇴한 독자'로 표시돼요.
               <br />
               그동안 좋은 문장을 나눠 주셔서 고마워요.
             </p>
@@ -134,8 +134,12 @@ function AccountModal({ user, onClose }) {
             <section className="rounded-lg border border-rose-300/70 p-4 dark:border-rose-400/40">
               <h3 className="font-serif text-[17px] font-bold text-rose-600 dark:text-rose-400">회원 탈퇴</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-[14px] leading-relaxed text-muted">
-                <li>계정, 프로필, 내가 쓴 글·댓글·감정 표현, 올린 사진이 모두 지워져요.</li>
-                <li>지운 데이터는 되돌릴 수 없어요.</li>
+                <li>계정, 프로필, 감정 표현, 올린 사진은 모두 지워져요.</li>
+                <li>
+                  쓴 글과 댓글은 <b className="font-medium text-ink">'탈퇴한 독자'</b>로 남아요. 남기고 싶지 않은 글·댓글은
+                  탈퇴 전에 직접 지워 주세요.
+                </li>
+                <li>탈퇴하면 남은 글도 직접 지울 수 없고, 지운 정보는 되돌릴 수 없어요.</li>
               </ul>
 
               <form onSubmit={handleDelete} className="mt-4 space-y-2.5" noValidate>
