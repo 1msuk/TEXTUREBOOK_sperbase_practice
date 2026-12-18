@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply min-h-screen bg-navy-50 text-navy-950;
+    /* 은은한 남색 그라데이션 배경 (Apple 스타일의 부드러운 깊이감) */
+    background-image:
+      radial-gradient(60rem 30rem at 10% -10%, rgba(110, 128, 203, 0.18), transparent 60%),
+      radial-gradient(50rem 30rem at 110% 10%, rgba(255, 184, 198, 0.16), transparent 60%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-4xl bg-white/80 shadow-soft ring-1 ring-navy-900/5 backdrop-blur-xl;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-navy-800 px-5 py-2.5
+      text-sm font-semibold text-white shadow-soft transition
+      hover:bg-navy-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium
+      text-navy-700 transition hover:bg-navy-100 active:scale-[0.97];
+  }
+  .input {
+    @apply w-full rounded-2xl border-0 bg-navy-50 px-4 py-3 text-[15px] text-navy-950
+      placeholder:text-navy-300 ring-1 ring-inset ring-navy-100 transition
+      focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-400;
+  }
+}
