@@ -1,15 +1,49 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Mascot from './Mascot';
-import { signIn, signUp } from '../services/authService';
+import { resendConfirmation, signIn, signUp } from '../services/authService';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_SEC = 60; // Supabase 재발송 제한과 동일
+
+/** 인증 코드 중 '메일 다시 보내기' 버튼을 보여줄 경우 */
+const RESENDABLE_CODES = new Set(['email_not_confirmed', 'user_already_exists', 'otp_expired']);
+
+/**
+ * 인증 메일 링크가 만료·재사용된 경우 Supabase 는 #error_code=otp_expired 처럼
+ * URL 에 오류를 붙여 돌려보냅니다. 첫 렌더에서 읽어 안내하고 주소창은 정리합니다.
+ */
+function readAuthLinkError() {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(
+    window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.search.slice(1),
+  );
+  const code = params.get('error_code');
+  if (!code) return null;
+  window.history.replaceState(null, '', window.location.pathname);
+  return {
+    type: 'error',
+    code,
+    text:
+      code === 'otp_expired'
+        ? '인증 링크가 만료됐거나 이미 사용됐어요. 이메일을 입력하고 인증 메일을 다시 받아 주세요.'
+        : '인증 링크에 문제가 있어요. 다시 시도해 주세요.',
+  };
+}
 
 /** 로그인 / 회원가입 겸용 카드 (iOS 세그먼트 컨트롤 스타일 탭) */
 export default function AuthCard() {
   const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [form, setForm] = useState({ email: '', password: '', nickname: '' });
   const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'error' | 'info', text }
+  const [message, setMessage] = useState(readAuthLinkError); // { type, text, code? }
+  const [cooldown, setCooldown] = useState(0);
+
+  // 재발송 쿨다운 타이머
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const id = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
 
   const isSignUp = mode === 'signup';
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -39,18 +73,39 @@ export default function AuthCard() {
           nickname: form.nickname.trim(),
         });
         if (needsEmailConfirm) {
-          setMessage({ type: 'info', text: '인증 메일을 보냈어요! 메일함을 확인해 주세요.' });
+          setMessage({ type: 'info', text: '인증 메일을 보냈어요! 메일함과 스팸함을 확인해 주세요.' });
           setMode('signin');
         }
       } else {
         await signIn({ email: form.email.trim(), password: form.password });
       }
     } catch (err) {
-      setMessage({ type: 'error', text: err.message });
+      setMessage({ type: 'error', text: err.message, code: err.code });
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleResend = async () => {
+    const email = form.email.trim();
+    if (!EMAIL_RE.test(email)) {
+      return setMessage({ type: 'error', text: '인증 메일을 받을 이메일을 먼저 입력해 주세요.', code: message?.code });
+    }
+    setSubmitting(true);
+    try {
+      await resendConfirmation(email);
+      // 계정 존재 여부를 노출하지 않도록 결과와 무관하게 같은 문구 사용
+      setMessage({ type: 'info', text: '가입 대기 중인 계정이라면 인증 메일을 다시 보냈어요. 스팸함도 확인해 주세요.' });
+      setCooldown(RESEND_COOLDOWN_SEC);
+      setMode('signin');
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message, code: message?.code });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const canResend = message?.type === 'error' && RESENDABLE_CODES.has(message.code);
 
   return (
     <div className="mx-auto w-full max-w-sm animate-rise">
@@ -127,6 +182,17 @@ export default function AuthCard() {
             >
               {message.text}
             </p>
+          )}
+
+          {canResend && (
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={submitting || cooldown > 0}
+              className="w-full rounded-full py-2.5 text-sm font-semibold text-navy-600 ring-1 ring-inset ring-navy-200 transition hover:bg-navy-50 disabled:opacity-50"
+            >
+              {cooldown > 0 ? `인증 메일 다시 보내기 (${cooldown}초)` : '인증 메일 다시 보내기'}
+            </button>
           )}
 
           <button type="submit" className="btn-primary w-full py-3 text-[15px]" disabled={submitting}>

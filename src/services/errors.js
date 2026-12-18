@@ -11,15 +11,23 @@ const PG_MESSAGES = {
 
 const AUTH_MESSAGES = {
   'Invalid login credentials': '이메일 또는 비밀번호가 올바르지 않아요.',
-  'Email not confirmed': '메일함에서 인증 링크를 먼저 눌러 주세요.',
+  'Email not confirmed': '아직 이메일 인증 전이에요. 메일함의 인증 링크를 눌러 주세요.',
+  'For security purposes': '잠시 후 다시 시도해 주세요. (메일 재발송은 1분에 한 번 가능해요)',
+  'rate limit': '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
   'User already registered': '이미 가입된 이메일이에요.',
 };
 
 export class AppError extends Error {
-  constructor(message, cause) {
+  /**
+   * @param {string} message 사용자에게 보여줄 한국어 메시지
+   * @param {unknown} [cause] 원본 에러
+   * @param {string} [code] UI 분기용 코드 (예: 'email_not_confirmed')
+   */
+  constructor(message, cause, code) {
     super(message);
     this.name = 'AppError';
     this.cause = cause;
+    this.code = code ?? cause?.code;
   }
 }
 
