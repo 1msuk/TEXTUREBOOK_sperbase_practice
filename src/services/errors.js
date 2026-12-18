@@ -27,7 +27,12 @@ export function toAppError(error, fallback = '잠시 후 다시 시도해 주세
   if (!error) return new AppError(fallback);
   if (error instanceof AppError) return error;
 
-  console.error('[Texturebook]', error);
+  // 개발 환경에서만 원본 에러를 남김. 배포 환경 콘솔에는 요청 정보 등이 노출되지 않도록 코드만 기록
+  if (import.meta.env.DEV) {
+    console.error('[Texturebook]', error);
+  } else {
+    console.error('[Texturebook]', error.code ?? 'UNKNOWN');
+  }
 
   const byCode = error.code && PG_MESSAGES[error.code];
   if (byCode) return new AppError(byCode, error);

@@ -17,7 +17,7 @@
 
 ## 🛠 Tech Stack
 
-- **Frontend**: React 18, Vite 5, Tailwind CSS 3
+- **Frontend**: React 18, Vite 8, Tailwind CSS 3 (Node 20.19+ 또는 22.12+)
 - **Backend**: Supabase (PostgreSQL, Auth, RLS)
 - **Deploy**: Vercel (권장)
 
@@ -59,7 +59,9 @@ npm install
 cp .env.example .env.local
 # → VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 입력
 
-# 3. Supabase SQL Editor 에서 supabase/migrations/0001_init.sql 실행
+# 3. Supabase SQL Editor 에서 아래 순서대로 실행
+#    supabase/migrations/0001_init.sql
+#    supabase/migrations/0002_privacy_nickname.sql
 
 # 4. 개발 서버
 npm run dev
@@ -70,6 +72,18 @@ npm run dev
 - 모든 테이블 RLS 활성화, 쓰기 정책은 `auth.uid() = user_id` 로 소유권 검증
 - `anon key` 만 프론트엔드에서 사용 (공개 전제 키). `service_role` 키는 사용하지 않음
 - 환경 변수는 `.env.local` 로 분리하고 Git 추적에서 제외
+- 공개 테이블(`profiles`)에는 이메일 등 식별 정보를 복제하지 않음. 기본 닉네임은 무작위 생성 (`0002`)
+- 배포 환경에서는 에러 원문 대신 에러 코드만 콘솔에 기록
+
+### 커밋 전 보안 점검 기록
+
+| 점검 항목 | 결과 |
+|---|---|
+| `.env*` 파일 Git 추적 여부 (`.env.example` 제외) | 없음 |
+| 커밋 이력 전체 키 패턴 검색 (JWT, `sb_publishable/secret`, DB 연결 문자열, GitHub·Google·OpenAI 토큰) | 없음 |
+| 코드 내 URL·키 하드코딩 | 없음 |
+| `dangerouslySetInnerHTML`, `eval` 사용 (XSS) | 없음 (React 기본 이스케이프 사용) |
+| `npm audit` | 0건 (Vite 5 → 8 업그레이드로 dev 서버 취약점 GHSA-67mh-4wv8-2f99 해소) |
 
 ## 🧯 Troubleshooting
 
