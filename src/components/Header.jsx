@@ -1,8 +1,9 @@
 import Mascot from './Mascot';
+import { MoonIcon, SunIcon } from './Icons';
 import { signOut } from '../services/authService';
 
-/** 상단 고정 헤더 - iOS 내비게이션 바처럼 반투명 블러 */
-export default function Header({ profile, isLoggedIn, onError }) {
+/** 상단 고정 헤더 */
+export default function Header({ profile, isLoggedIn, isAdmin = false, theme, onToggleTheme, onError }) {
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -11,43 +12,68 @@ export default function Header({ profile, isLoggedIn, onError }) {
     }
   };
 
+  const isDark = theme === 'dark';
+
   return (
-    <header className="sticky top-0 z-30 border-b border-navy-900/5 bg-white/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-5">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
         <div className="flex items-center gap-2.5">
-          <Mascot size={34} />
-          <span className="text-lg font-bold tracking-tight text-navy-900">Texturebook</span>
-          <span className="rounded-full bg-navy-100 px-2 py-0.5 text-[11px] font-semibold text-navy-600">
+          <Mascot size={30} />
+          <span className="font-serif text-lg font-bold tracking-tight">Texturebook</span>
+          <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-faint">
             Lite
           </span>
         </div>
 
-        {isLoggedIn && (
-          <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-2 rounded-full bg-navy-50 py-1 pl-1 pr-3 text-sm font-medium text-navy-700 sm:inline-flex">
+        <div className="flex items-center gap-1.5">
+          {isLoggedIn && (
+            <span className="mr-1 hidden items-center gap-2 text-sm text-muted sm:inline-flex">
               <Avatar name={profile?.nickname} size="sm" />
               {profile?.nickname ?? '독자'}
+              {isAdmin && <AdminBadge />}
             </span>
+          )}
+          <button
+            type="button"
+            className="btn-ghost h-9 w-9 p-0"
+            onClick={onToggleTheme}
+            aria-label={isDark ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기'}
+            title={isDark ? '라이트 모드' : '다크 모드'}
+          >
+            {isDark ? <SunIcon /> : <MoonIcon />}
+          </button>
+          {isLoggedIn && (
             <button type="button" className="btn-ghost" onClick={handleSignOut}>
               로그아웃
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </header>
   );
 }
 
-/** 닉네임 첫 글자 기반 원형 아바타. 이름에 따라 남색 계열 톤을 고정적으로 선택 */
-const TONES = ['bg-navy-200 text-navy-800', 'bg-navy-300 text-navy-900', 'bg-blush/70 text-navy-900', 'bg-navy-100 text-navy-700'];
+export function AdminBadge() {
+  return (
+    <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">관리자</span>
+  );
+}
+
+/** 닉네임 첫 글자 기반 원형 아바타. 이름에 따라 차분한 톤을 고정적으로 선택 */
+const TONES = [
+  'bg-ink text-paper',
+  'bg-accent/80 text-paper',
+  'bg-subtle text-ink border border-line',
+  'bg-muted text-paper',
+];
 
 export function Avatar({ name = '?', size = 'md' }) {
   const initial = (name || '?').trim().charAt(0).toUpperCase();
   const hash = [...(name || '')].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const tone = TONES[hash % TONES.length];
-  const dim = size === 'sm' ? 'h-7 w-7 text-xs' : 'h-10 w-10 text-sm';
+  const dim = size === 'sm' ? 'h-6 w-6 text-[11px]' : 'h-9 w-9 text-sm';
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ${dim} ${tone}`}>
+    <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${dim} ${tone}`}>
       {initial}
     </span>
   );

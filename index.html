@@ -3,16 +3,91 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1A2349" />
+    <meta name="theme-color" content="#FAF9F6" />
     <meta name="description" content="책 속 한 문장을 나누는 텍스트 중심 북 커뮤니티" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Texturebook Lite</title>
+
+    <!-- 테마를 첫 화면 그리기 전에 적용해 깜빡임(FOUC)을 막습니다. -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('tb-theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
     />
-    <title>Texturebook Lite</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap"
+    />
+
+    <!-- 스플래시(로딩 창): JS 번들이 내려오기 전에도 바로 보이도록 순수 CSS 로 작성 -->
+    <style>
+      #splash {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        background: #faf9f6; color: #2c2c2c;
+        font-family: 'Noto Serif KR', serif;
+        transition: opacity 0.45s ease, visibility 0.45s ease;
+      }
+      .dark #splash { background: #181715; color: #e9e6df; }
+      #splash.hide { opacity: 0; visibility: hidden; }
+      #splash .book { width: 92px; height: 92px; animation: tb-float 2.6s ease-in-out infinite; }
+      #splash .title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+      #splash .sub { font-family: Pretendard, system-ui, sans-serif; font-size: 13px; opacity: 0.55; }
+      #splash .dots span {
+        display: inline-block; width: 6px; height: 6px; margin: 0 3px; border-radius: 50%;
+        background: currentColor; opacity: 0.25; animation: tb-dot 1.2s infinite;
+      }
+      #splash .dots span:nth-child(2) { animation-delay: 0.2s; }
+      #splash .dots span:nth-child(3) { animation-delay: 0.4s; }
+      #splash .slow { display: none; font-family: Pretendard, system-ui, sans-serif; font-size: 13px; opacity: 0.7; }
+      #splash .slow a { color: inherit; text-decoration: underline; }
+      #splash.is-slow .slow { display: block; }
+      @keyframes tb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      @keyframes tb-dot { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.8; } }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .book, #splash .dots span { animation: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" role="status" aria-live="polite">
+      <svg class="book" viewBox="0 0 76 76" aria-hidden="true">
+        <ellipse cx="38" cy="70" rx="20" ry="3.5" fill="#2C2C2C" opacity="0.08" />
+        <rect x="10" y="8" width="56" height="58" rx="10" fill="#2C2C2C" />
+        <rect x="14" y="10" width="50" height="54" rx="8" fill="#FAF9F6" />
+        <rect x="10" y="8" width="12" height="58" rx="5" fill="#4A4642" />
+        <path d="M54 8 v14 l-4 -3 l-4 3 v-14 z" fill="#8B5A3C" />
+        <circle cx="30" cy="34" r="3.2" fill="#2C2C2C" />
+        <circle cx="48" cy="34" r="3.2" fill="#2C2C2C" />
+        <path d="M35 41 q4 4.5 8 0" stroke="#2C2C2C" stroke-width="2.4" fill="none" stroke-linecap="round" />
+        <ellipse cx="25" cy="42" rx="3.6" ry="2.3" fill="#E8B4A6" />
+        <ellipse cx="53" cy="42" rx="3.6" ry="2.3" fill="#E8B4A6" />
+      </svg>
+      <div class="title">Texturebook</div>
+      <div class="sub">책장을 넘기는 중이에요</div>
+      <div class="dots"><span></span><span></span><span></span></div>
+      <div class="slow">평소보다 오래 걸리네요. <a href="">새로고침</a></div>
+    </div>
+    <script>
+      // 15초가 지나도 앱이 안 뜨면 새로고침 안내를 보여줍니다.
+      setTimeout(function () {
+        var s = document.getElementById('splash');
+        if (s && !s.classList.contains('hide')) s.classList.add('is-slow');
+      }, 15000);
+    </script>
+
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

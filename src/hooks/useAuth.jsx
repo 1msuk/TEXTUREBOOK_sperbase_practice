@@ -1,26 +1,30 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { fetchProfile } from '../services/authService';
+import { fetchIsAdmin, fetchProfile } from '../services/authService';
 
 const AuthContext = createContext(null);
 
 /**
- * 세션 + 프로필 상태를 앱 전역에 제공하는 Provider.
+ * 세션 + 프로필 + 관리자 여부를 앱 전역에 제공하는 Provider.
  * onAuthStateChange 로 로그인/로그아웃/토큰 갱신을 구독합니다.
  */
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (active) setSession(data.session);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
@@ -32,25 +36,35 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  const userId = session?.user?.id;
+
+  const loadProfile = useCallback(async (id, isActive = () => true) => {
+    const [p, admin] = await Promise.all([
+      fetchProfile(id).catch(() => null),
+      fetchIsAdmin(id).catch(() => false), // 권한 조회 실패 시 안전하게 일반 회원으로 취급
+    ]);
+    if (!isActive()) return;
+    setProfile(p);
+    setIsAdmin(admin);
+  }, []);
+
   // 세션이 바뀔 때만 프로필 재조회
   useEffect(() => {
-    const userId = session?.user?.id;
     if (!userId) {
       setProfile(null);
+      setIsAdmin(false);
       return;
     }
     let active = true;
-    fetchProfile(userId)
-      .then((p) => active && setProfile(p))
-      .catch(() => active && setProfile(null));
+    loadProfile(userId, () => active);
     return () => {
       active = false;
     };
-  }, [session?.user?.id]);
+  }, [userId, loadProfile]);
 
   const value = useMemo(
-    () => ({ session, user: session?.user ?? null, profile, loading }),
-    [session, profile, loading],
+    () => ({ session, user: session?.user ?? null, profile, isAdmin, loading }),
+    [session, profile, isAdmin, loading],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

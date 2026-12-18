@@ -5,12 +5,19 @@ import { AppError, toAppError } from './errors';
  * 회원가입. nickname 은 user_metadata 로 전달되고,
  * DB 트리거(handle_new_user)가 profiles 행을 자동 생성합니다.
  */
-export async function signUp({ email, password, nickname }) {
+export async function signUp({ email, password, nickname, privacyVersion }) {
+  if (!privacyVersion) throw new AppError('개인정보 수집·이용에 동의해 주세요.');
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { nickname },
+      // 동의 시각·버전을 가입 정보(user_metadata)에 함께 기록합니다.
+      data: {
+        nickname,
+        privacy_agreed_at: new Date().toISOString(),
+        privacy_version: privacyVersion,
+        age_14_confirmed: true,
+      },
       emailRedirectTo: window.location.origin,
     },
   });
@@ -68,4 +75,11 @@ export async function fetchProfile(userId) {
     .maybeSingle();
   if (error) throw toAppError(error, '프로필을 불러오지 못했어요.');
   return data;
+}
+
+/** 관리자 여부. 관리자 지정은 SQL Editor 에서만 가능하고, 화면은 표시·버튼 노출에만 사용합니다. (실제 권한은 RLS 가 검사) */
+export async function fetchIsAdmin(userId) {
+  const { data, error } = await supabase.rpc('is_admin', { uid: userId });
+  if (error) throw toAppError(error, '권한 정보를 불러오지 못했어요.');
+  return data === true;
 }

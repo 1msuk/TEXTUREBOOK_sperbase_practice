@@ -2,37 +2,76 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------
+   색 토큰 (R G B). tailwind.config.js 가 rgb(var(--x) / α) 로 사용합니다.
+   ------------------------------------------------------------------ */
 @layer base {
+  :root {
+    --paper: 250 249 246; /* #FAF9F6 미색 */
+    --surface: 255 255 254;
+    --subtle: 244 242 237;
+    --ink: 44 44 44; /* #2C2C2C 먹색 */
+    --muted: 107 104 98;
+    --faint: 156 152 144;
+    --line: 229 231 235; /* gray-200 */
+    --accent: 139 90 60; /* 책갈피 갈색 */
+    --danger: 185 64 52;
+    color-scheme: light;
+  }
+
+  .dark {
+    --paper: 24 23 21;
+    --surface: 33 32 29;
+    --subtle: 42 40 37;
+    --ink: 233 230 223;
+    --muted: 170 165 155;
+    --faint: 122 118 110;
+    --line: 56 54 50;
+    --accent: 210 165 125;
+    --danger: 232 115 102;
+    color-scheme: dark;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
   body {
-    @apply min-h-screen bg-navy-50 text-navy-950;
-    /* 은은한 남색 그라데이션 배경 (Apple 스타일의 부드러운 깊이감) */
-    background-image:
-      radial-gradient(60rem 30rem at 10% -10%, rgba(110, 128, 203, 0.18), transparent 60%),
-      radial-gradient(50rem 30rem at 110% 10%, rgba(255, 184, 198, 0.16), transparent 60%);
-    background-attachment: fixed;
+    @apply min-h-screen bg-paper font-sans text-ink transition-colors duration-300;
+    /* 은은한 종이 질감 (SVG 노이즈) */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0 0.35 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  ::selection {
+    @apply bg-accent/20;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-4xl bg-white/80 shadow-soft ring-1 ring-navy-900/5 backdrop-blur-xl;
+    @apply rounded-xl border border-line bg-surface shadow-paper;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-navy-800 px-5 py-2.5
-      text-sm font-semibold text-white shadow-soft transition
-      hover:bg-navy-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full bg-ink px-5 py-2.5
+      text-sm font-semibold text-paper transition
+      hover:opacity-90 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium
-      text-navy-700 transition hover:bg-navy-100 active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium
+      text-muted transition hover:bg-subtle hover:text-ink active:scale-[0.97] disabled:opacity-40;
   }
   .input {
-    @apply w-full rounded-2xl border-0 bg-navy-50 px-4 py-3 text-[15px] text-navy-950
-      placeholder:text-navy-300 ring-1 ring-inset ring-navy-100 transition
-      focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-400;
+    @apply w-full rounded-lg border border-line bg-subtle/60 px-4 py-3 text-[15px] text-ink
+      placeholder:text-faint transition
+      focus:border-ink/40 focus:bg-surface focus:outline-none focus:ring-0;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-medium
+      text-muted transition hover:border-ink/30 hover:text-ink active:scale-95
+      disabled:cursor-default disabled:hover:border-line disabled:hover:text-muted;
+  }
+  .chip-on {
+    @apply border-ink/70 bg-ink text-paper hover:text-paper;
   }
 }

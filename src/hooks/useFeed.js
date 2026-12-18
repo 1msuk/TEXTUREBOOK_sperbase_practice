@@ -1,36 +1,45 @@
-import { useCallback, useEffect, useState } from 'react';
-import { deletePost, fetchFeed, fetchMyLikes, setLike } from '../services/postService';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { deletePost, fetchFeed, fetchMyReactions, setReaction } from '../services/postService';
 
 /**
  * 피드 상태 관리 훅.
  * - 페이지 단위 로딩 / 새로고침
- * - 좋아요 낙관적 업데이트(Optimistic UI) + 실패 시 롤백
- * - 게시글별 in-flight 잠금으로 연타 방지
+ * - 감정 표현 낙관적 업데이트(Optimistic UI) + 실패 시 롤백
+ * - (게시글, 감정) 단위 in-flight 잠금으로 연타 방지
+ * - 게시글 수 변화(작성/삭제)를 version 으로 알려 작성창의 'n/5' 를 갱신
  */
 export function useFeed(userId) {
   const [posts, setPosts] = useState([]);
-  const [likedIds, setLikedIds] = useState(() => new Set());
+  const [myReactions, setMyReactions] = useState({}); // { [postId]: ['like', ...] }
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [pending, setPending] = useState(() => new Set());
+  const [version, setVersion] = useState(0);
+  const pending = useRef(new Set());
+  const requestId = useRef(0);
 
   const load = useCallback(
     async (targetPage) => {
+      const myRequest = ++requestId.current; // 늦게 도착한 이전 응답이 최신 화면을 덮어쓰지 않도록
       setLoading(true);
       setError(null);
       try {
         const result = await fetchFeed(targetPage);
-        const mine = await fetchMyLikes(userId, result.posts.map((p) => p.id));
-        setPosts((prev) => (targetPage === 0 ? result.posts : [...prev, ...result.posts]));
-        setLikedIds((prev) => (targetPage === 0 ? mine : new Set([...prev, ...mine])));
+        const mine = await fetchMyReactions(userId, result.posts.map((p) => p.id));
+        if (myRequest !== requestId.current) return;
+        setPosts((prev) => {
+          if (targetPage === 0) return result.posts;
+          const seen = new Set(prev.map((p) => p.id)); // 페이지 사이에 새 글이 생겨 밀린 중복 제거
+          return [...prev, ...result.posts.filter((p) => !seen.has(p.id))];
+        });
+        setMyReactions((prev) => (targetPage === 0 ? mine : { ...prev, ...mine }));
         setHasMore(result.hasMore);
         setPage(targetPage);
       } catch (e) {
-        setError(e.message);
+        if (myRequest === requestId.current) setError(e.message);
       } finally {
-        setLoading(false);
+        if (myRequest === requestId.current) setLoading(false);
       }
     },
     [userId],
@@ -40,52 +49,87 @@ export function useFeed(userId) {
     load(0);
   }, [load]);
 
-  const refresh = useCallback(() => load(0), [load]);
+  const refresh = useCallback(() => {
+    setVersion((v) => v + 1);
+    return load(0);
+  }, [load]);
   const loadMore = useCallback(() => load(page + 1), [load, page]);
 
-  const toggleLike = useCallback(
-    async (postId) => {
-      if (!userId || pending.has(postId)) return;
-      const nextLiked = !likedIds.has(postId);
-      const delta = nextLiked ? 1 : -1;
+  const toggleReaction = useCallback(
+    async (postId, kind) => {
+      const key = `${postId}:${kind}`;
+      if (!userId || pending.current.has(key)) return;
+      const on = !(myReactions[postId] ?? []).includes(kind);
 
-      const applyOptimistic = (liked, d) => {
-        setLikedIds((prev) => {
-          const next = new Set(prev);
-          liked ? next.add(postId) : next.delete(postId);
-          return next;
+      const apply = (nextOn) => {
+        const d = nextOn ? 1 : -1;
+        setMyReactions((prev) => {
+          const cur = new Set(prev[postId] ?? []);
+          nextOn ? cur.add(kind) : cur.delete(kind);
+          return { ...prev, [postId]: [...cur] };
         });
         setPosts((prev) =>
-          prev.map((p) => (p.id === postId ? { ...p, like_count: p.like_count + d } : p)),
+          prev.map((p) =>
+            p.id === postId
+              ? {
+                  ...p,
+                  reaction_counts: {
+                    ...p.reaction_counts,
+                    [kind]: Math.max(0, (p.reaction_counts?.[kind] ?? 0) + d),
+                  },
+                }
+              : p,
+          ),
         );
       };
 
-      setPending((prev) => new Set(prev).add(postId));
-      applyOptimistic(nextLiked, delta);
+      pending.current.add(key);
+      apply(on);
       try {
-        await setLike({ postId, userId, liked: nextLiked });
+        await setReaction({ postId, userId, kind, on });
       } catch (e) {
-        applyOptimistic(!nextLiked, -delta); // 롤백
+        apply(!on); // 롤백
         setError(e.message);
       } finally {
-        setPending((prev) => {
-          const next = new Set(prev);
-          next.delete(postId);
-          return next;
-        });
+        pending.current.delete(key);
       }
     },
-    [userId, likedIds, pending],
+    [userId, myReactions],
   );
 
-  const removePost = useCallback(async (postId) => {
-    try {
-      await deletePost(postId);
-      setPosts((prev) => prev.filter((p) => p.id !== postId));
-    } catch (e) {
-      setError(e.message);
-    }
+  const removePost = useCallback(
+    async (postId) => {
+      const target = posts.find((p) => p.id === postId);
+      if (!target) return;
+      try {
+        await deletePost(target);
+        setPosts((prev) => prev.filter((p) => p.id !== postId));
+        setVersion((v) => v + 1);
+      } catch (e) {
+        setError(e.message);
+      }
+    },
+    [posts],
+  );
+
+  const adjustCommentCount = useCallback((postId, delta) => {
+    setPosts((prev) =>
+      prev.map((p) => (p.id === postId ? { ...p, comment_count: Math.max(0, (p.comment_count ?? 0) + delta) } : p)),
+    );
   }, []);
 
-  return { posts, likedIds, hasMore, loading, error, setError, refresh, loadMore, toggleLike, removePost };
+  return {
+    posts,
+    myReactions,
+    hasMore,
+    loading,
+    error,
+    version,
+    setError,
+    refresh,
+    loadMore,
+    toggleReaction,
+    removePost,
+    adjustCommentCount,
+  };
 }

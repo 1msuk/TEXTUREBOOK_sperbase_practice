@@ -158,7 +158,8 @@ src/
 supabase/migrations/
 ├── 0001_init.sql             # 테이블, 인덱스, 트리거, RLS, View
 ├── 0002_privacy_nickname.sql # 기본 닉네임에서 이메일 정보 제거
-└── 0003_api_grants.sql       # 역할별 GRANT
+├── 0003_api_grants.sql       # 역할별 GRANT
+└── 0004_features.sql         # 관리자, 게시물 5개 제한, 감정 표현, 댓글, 사진(Storage), 보안 보강
 ```
 
 ## 6. 로컬 실행 방법
@@ -174,7 +175,7 @@ supabase/migrations/
 ### Supabase 설정
 
 1. 프로젝트를 만들 때 **Grant API access to new tables** 옵션을 켭니다.
-2. **SQL Editor**에서 `supabase/migrations`의 SQL을 `0001 → 0002 → 0003` 순서로 실행합니다.
+2. **SQL Editor**에서 `supabase/migrations`의 SQL을 `0001 → 0002 → 0003 → 0004` 순서로 실행합니다.
 3. **Authentication → URL Configuration**에서 Site URL과 Redirect URLs를 설정합니다. (로컬: `http://localhost:5173/**`)
 4. **Project Settings → API**에서 Project URL과 anon(public) 키를 복사합니다.
 
