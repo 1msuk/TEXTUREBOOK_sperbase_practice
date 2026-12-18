@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import GuidelinesLink from './Guidelines';
 import Mascot from './Mascot';
 import { resendConfirmation, signIn, signUp } from '../services/authService';
 
@@ -242,6 +243,13 @@ export default function AuthCard() {
               <Check checked={agree.age} onChange={(v) => setAgree((a) => ({ ...a, age: v }))}>
                 <span className="text-accent">[필수]</span> 만 14세 이상이에요
               </Check>
+              <p className="pl-[26px] text-xs text-faint">
+                가입 전에{' '}
+                <GuidelinesLink className="font-medium text-ink underline underline-offset-2">
+                  텍스처북 이용 부탁
+                </GuidelinesLink>
+                을 한 번 읽어 주세요.
+              </p>
             </div>
           )}
 

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import AuthCard from './components/AuthCard';
 import Composer from './components/Composer';
 import Feed from './components/Feed';
+import GuidelinesLink from './components/Guidelines';
 import Header from './components/Header';
 import { useAuth } from './hooks/useAuth';
 import { useFeed } from './hooks/useFeed';
@@ -47,7 +48,8 @@ export default function App() {
         <Feed feed={feed} userId={user?.id ?? null} isAdmin={isAdmin} />
       </main>
       <footer className="border-t border-line py-8 text-center text-xs text-faint">
-        <span className="font-serif">Texturebook</span> · 책 속 한 문장을 나누는 곳
+        <span className="font-serif">Texturebook</span> · 책 속 한 문장을 나누는 곳 ·{' '}
+        <GuidelinesLink autoOpen className="underline underline-offset-2 transition hover:text-ink" />
       </footer>
     </>
   );
